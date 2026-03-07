@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Payment - MediCare{% endblock %}
+{% block content %}
+<div class="page-header fade-in">
+    <h2><i class="fas fa-qrcode"></i> Complete Payment</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card fade-in">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0"><i class="fas fa-mobile-alt"></i> Scan QR Code to Pay</h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <h5>Order #{{ order.id }}</h5>
+                    <h3 class="text-primary">₹{{ '%.2f'|format(order.total_amount) }}</h3>
+                </div>
+                
+                <div class="mb-4">
+                    <img src="data:image/png;base64,{{ qr_image }}" alt="QR Code" class="img-fluid" style="max-width: 300px; border: 2px solid #ddd; padding: 10px; border-radius: 10px;">
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Payment Method:</strong> 
+                    {% if payment_method == 'upi' %}
+                        UPI Payment
+                    {% elif payment_method == 'card' %}
+                        Credit/Debit Card
+                    {% elif payment_method == 'netbanking' %}
+                        Net Banking
+                    {% else %}
+                        Online Payment
+                    {% endif %}
+                </div>
+                
+                <p class="text-muted mb-4">
+                    Scan the QR code using your payment app to complete the transaction.
+                </p>
+                
+                <form method="POST" action="{{ url_for('user.payment_success', order_id=order.id) }}">
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-check-circle"></i> Payment Completed
+                    </button>
+                </form>
+                
+                <a href="{{ url_for('user.order_tracking', order_id=order.id) }}" class="btn btn-outline-secondary mt-2 w-100">
+                    <i class="fas fa-arrow-left"></i> Back to Order
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+
+

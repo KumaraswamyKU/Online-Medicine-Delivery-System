@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - MediCare{% endblock %}
+{% block content %}
+<div class="dashboard-header fade-in">
+    <h1><i class="fas fa-home"></i> Welcome to Your Dashboard</h1>
+    <p>Manage your medicines, track orders, and more from one place</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="stats-card fade-in">
+            <i class="fas fa-store fa-2x text-primary mb-3"></i>
+            <h3>Browse Catalog</h3>
+            <p>Explore our wide range of medicines</p>
+            <a href="{{ url_for('user.catalog') }}" class="btn btn-primary mt-3">
+                <i class="fas fa-shopping-bag"></i> View Catalog
+            </a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stats-card fade-in">
+            <i class="fas fa-shopping-cart fa-2x text-success mb-3"></i>
+            <h3>Your Cart</h3>
+            <p>Review items in your shopping cart</p>
+            <a href="{{ url_for('user.cart') }}" class="btn btn-success mt-3">
+                <i class="fas fa-cart-arrow-down"></i> View Cart
+            </a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stats-card fade-in">
+            <i class="fas fa-clipboard-list fa-2x text-warning mb-3"></i>
+            <h3>Orders</h3>
+            <p>Track your recent orders</p>
+            <a href="#orders-section" class="btn btn-warning mt-3" onclick="document.getElementById('orders-section').scrollIntoView({behavior: 'smooth'}); return false;">
+                <i class="fas fa-list"></i> View Orders
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if prescriptions %}
+    <div class="col-md-6">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-file-medical"></i> Your Prescriptions</h5>
+            </div>
+            <div class="card-body">
+                {% for prescription in prescriptions[:3] %}
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div>
+                        <strong>Prescription #{{ prescription.id }}</strong>
+                        <br>
+                        <small class="text-muted">{{ prescription.created_at.strftime('%Y-%m-%d') }}</small>
+                    </div>
+                    <div>
+                        {% if prescription.status == 'Pending' %}
+                            <span class="badge bg-warning">{{ prescription.status }}</span>
+                        {% elif prescription.status == 'Valid' %}
+                            <span class="badge bg-success">{{ prescription.status }}</span>
+                        {% else %}
+                            <span class="badge bg-danger">{{ prescription.status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                <a href="{{ url_for('user.upload_prescription') }}" class="btn btn-primary btn-sm mt-2">
+                    <i class="fas fa-plus"></i> Upload New Prescription
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="col-md-6" id="orders-section">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> Recent Orders</h5>
+            </div>
+            <div class="card-body">
+                {% if orders %}
+                    {% for order in orders[:3] %}
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div>
+                            <strong>Order #{{ order.id }}</strong>
+                            <br>
+                            <small class="text-muted">{{ order.created_at.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <div>
+                            <span class="badge bg-{{ 'success' if order.status == 'Delivered' else 'warning' if order.status == 'Pending' else 'info' }}">{{ order.status }}</span>
+                            <br>
+                            <a href="{{ url_for('user.order_tracking', order_id=order.id) }}" class="btn btn-sm btn-link p-0 mt-1">View</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center py-3">
+                        <i class="fas fa-inbox"></i><br>
+                        No orders yet. Start shopping to see your orders here!
+                    </p>
+                    <a href="{{ url_for('user.catalog') }}" class="btn btn-primary btn-sm w-100">
+                        <i class="fas fa-shopping-bag"></i> Browse Catalog
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card fade-in mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Quick Guide</h5>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><i class="fas fa-check-circle text-success"></i> Browse our medicine catalog to find what you need</p>
+        <p class="mb-2"><i class="fas fa-check-circle text-success"></i> For prescription medicines, upload your prescription first</p>
+        <p class="mb-2"><i class="fas fa-check-circle text-success"></i> Add non-prescription medicines to your cart and proceed to checkout</p>
+        <p class="mb-0"><i class="fas fa-check-circle text-success"></i> Track your orders from the dashboard</p>
+    </div>
+</div>
+{% endblock %}

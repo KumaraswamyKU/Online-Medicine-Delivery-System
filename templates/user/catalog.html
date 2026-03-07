@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Medicine Catalog - MediCare{% endblock %}
+{% block content %}
+<div class="catalog-header fade-in">
+    <h2><i class="fas fa-store"></i> Medicine Catalog</h2>
+    <p>Browse our wide selection of quality medicines</p>
+</div>
+
+{% if medicines %}
+<div class="row g-4">
+    {% for med in medicines %}
+    <div class="col-md-4 col-lg-3 fade-in">
+        <div class="card medicine-card h-100">
+            <div class="card-img-top">
+                <i class="fas fa-capsules"></i>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">{{ med.name }}</h5>
+                {% if med.prescription_required %}
+                <span class="badge bg-warning mb-2"><i class="fas fa-prescription"></i> Prescription Required</span>
+                {% endif %}
+                <p class="card-text flex-grow-1">{{ med.description or 'Quality medicine for your health needs' }}</p>
+                <div class="price-badge">
+                    <i class="fas fa-rupee-sign"></i> {{ '%.2f'|format(med.price) }}
+                </div>
+                <div class="d-flex align-items-center mb-2">
+                    <small class="text-muted">
+                        <i class="fas fa-box"></i> Stock: {{ med.stock }}
+                    </small>
+                </div>
+                {% if med.stock > 0 %}
+                    {% if med.prescription_required %}
+                    <div class="text-muted text-center small">Upload prescription from the main menu</div>
+                    {% else %}
+                    <a href="{{ url_for('user.add_to_cart', medicine_id=med.id) }}" class="btn btn-primary w-100">
+                        <i class="fas fa-cart-plus"></i> Add to Cart
+                    </a>
+                    {% endif %}
+                {% else %}
+                <button class="btn btn-secondary w-100" disabled>
+                    <i class="fas fa-times-circle"></i> Out of Stock
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card fade-in">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+        <h4>No Medicines Available</h4>
+        <p class="text-muted">Check back later for new stock.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

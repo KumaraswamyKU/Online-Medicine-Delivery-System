@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% block title %}Order Tracking - MediCare{% endblock %}
+{% block content %}
+<div class="page-header fade-in">
+    <h2><i class="fas fa-truck"></i> Order Tracking</h2>
+</div>
+
+<div id="tracking-container">
+    <div class="text-center">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading tracking information...</p>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-4">
+    <a href="{{ url_for('user.dashboard') }}" class="btn btn-primary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<script>
+// Order tracking JavaScript
+const orderId = {{ order.id }};
+const apiBaseUrl = '/shipment';
+
+// Status configuration
+const statusConfig = {
+    'label_created': { label: 'Label Created', icon: 'fa-tag', color: 'info', progress: 20 },
+    'picked_up': { label: 'Picked Up', icon: 'fa-box', color: 'primary', progress: 40 },
+    'in_transit': { label: 'In Transit', icon: 'fa-truck', color: 'warning', progress: 60 },
+    'out_for_delivery': { label: 'Out for Delivery', icon: 'fa-shipping-fast', color: 'warning', progress: 80 },
+    'delivered': { label: 'Delivered', icon: 'fa-check-circle', color: 'success', progress: 100 },
+    'cancelled': { label: 'Cancelled', icon: 'fa-times-circle', color: 'danger', progress: 0 },
+    'exception': { label: 'Exception', icon: 'fa-exclamation-triangle', color: 'danger', progress: 0 }
+};
+
+// Fetch order tracking data
+async function loadTrackingData() {
+    try {
+        const response = await fetch(`${apiBaseUrl}/orders/${orderId}`);
+        const data = await response.json();
+        
+        if (response.ok) {
+            renderTrackingPage(data);
+        } else {
+            showError(data.error || 'Failed to load tracking information');
+        }
+    } catch (error) {
+        console.error('Error loading tracking data:', error);
+        showError('Network error. Please try again.');
+    }
+}
+
+// Render the tracking page
+function renderTrackingPage(data) {
+    const container = document.getElementById('tracking-container');
+    const order = data.order;
+    const shipment = data.shipment;
+    const events = data.shipment_events || [];
+    
+    let html = '';
+    
+    // Order Information Card
+    html += `
+    <div class="card fade-in mb-4">
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-shopping-bag"></i> Order #${order.id}</h5>
+                    <p><strong>Order Date:</strong> ${formatDate(order.created_at)}</p>
+                    <p><strong>Status:</strong> <span class="badge bg-${getStatusColor(order.status)}">${order.status}</span></p>
+                    <p><strong>Payment Status:</strong> <span class="badge bg-${order.payment_status === 'Successful' ? 'success' : 'warning'}">${order.payment_status}</span></p>
+                    <p><strong>Total Amount:</strong> ₹${parseFloat(order.total_amount).toFixed(2)}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    `;
+    
+    // Shipment Information
+    if (shipment) {
+        const statusInfo = statusConfig[shipment.current_status] || statusConfig['label_created'];
+        
+        html += `
+        <div class="card fade-in mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-shipping-fast"></i> Shipment Tracking</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong>Tracking ID:</strong> <code>${shipment.tracking_id}</code></p>
+                        <p><strong>Carrier:</strong> ${shipment.carrier}</p>
+                        <p><strong>Shipped Date:</strong> ${formatDate(shipment.shipped_at)}</p>
+                        <p><strong>Expected Delivery:</strong> ${formatDate(shipment.expected_at)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Current Status:</strong></p>
+                        <span class="badge bg-${statusInfo.color} fs-6 p-2">
+                            <i class="fas ${statusInfo.icon}"></i> ${statusInfo.label}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="mb-4">
+                    <label class="form-label">Delivery Progress</label>
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar bg-${statusInfo.color} progress-bar-striped progress-bar-animated" 
+                             role="progressbar" 
+                             style="width: ${statusInfo.progress}%"
+                             aria-valuenow="${statusInfo.progress}" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                            ${statusInfo.progress}%
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Timeline -->
+                <h6 class="mb-3"><i class="fas fa-history"></i> Tracking Timeline</h6>
+                <div class="timeline">
+        `;
+        
+        // Render events in reverse order (newest first)
+        const sortedEvents = [...events].reverse();
+        sortedEvents.forEach((event, index) => {
+            const eventStatusInfo = statusConfig[event.status] || { label: event.status, icon: 'fa-circle', color: 'secondary' };
+            const isLatest = index === 0;
+            
+            html += `
+            <div class="timeline-item ${isLatest ? 'latest' : ''}">
+                <div class="timeline-marker bg-${eventStatusInfo.color}">
+                    <i class="fas ${eventStatusInfo.icon}"></i>
+                </div>
+                <div class="timeline-content">
+                    <h6 class="mb-1">${eventStatusInfo.label}</h6>
+                    <p class="text-muted mb-1">${event.message || 'Status update'}</p>
+                    ${event.location ? `<p class="text-muted mb-0"><i class="fas fa-map-marker-alt"></i> ${event.location}</p>` : ''}
+                    <small class="text-muted">${formatDateTime(event.created_at)}</small>
+                </div>
+            </div>
+            `;
+        });
+        
+        html += `
+                </div>
+            </div>
+        </div>
+        `;
+    } else {
+        html += `
+        <div class="card fade-in mb-4">
+            <div class="card-body text-center">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <h5>No Shipment Created Yet</h5>
+                <p class="text-muted">Your order is being processed. Shipment tracking will be available once your order is shipped.</p>
+            </div>
+        </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+    
+    // Auto-refresh every 30 seconds if shipment exists and not delivered
+    if (shipment && shipment.current_status !== 'delivered' && shipment.current_status !== 'cancelled') {
+        setTimeout(loadTrackingData, 30000);
+    }
+}
+
+// Helper functions
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function formatDateTime(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function getStatusColor(status) {
+    const statusColors = {
+        'Pending': 'warning',
+        'Verified': 'info',
+        'Dispatched': 'primary',
+        'Delivered': 'success',
+        'Cancelled': 'danger'
+    };
+    return statusColors[status] || 'secondary';
+}
+
+function showError(message) {
+    const container = document.getElementById('tracking-container');
+    container.innerHTML = `
+        <div class="alert alert-danger" role="alert">
+            <i class="fas fa-exclamation-circle"></i> ${message}
+        </div>
+    `;
+}
+
+// Load data on page load
+document.addEventListener('DOMContentLoaded', loadTrackingData);
+</script>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 20px;
+    padding-left: 40px;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 30px;
+    bottom: -10px;
+    width: 2px;
+    background: #e5e7eb;
+}
+
+.timeline-item:last-child::before {
+    display: none;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    z-index: 1;
+}
+
+.timeline-item.latest .timeline-marker {
+    box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.2);
+    animation: pulse 2s infinite;
+}
+
+.timeline-content {
+    background: #f9fafb;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 3px solid #3b82f6;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+</style>
+{% endblock %}

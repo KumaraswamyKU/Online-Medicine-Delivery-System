@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipment Tracking Demo - MediCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 0;
+        }
+        .tracking-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .tracking-input {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        #trackingIdInput {
+            border: 2px solid #667eea;
+            border-radius: 8px 0 0 8px;
+        }
+        #trackingIdInput:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .input-group-lg .btn {
+            border-radius: 0 8px 8px 0;
+        }
+        .status-badge {
+            font-size: 1.1rem;
+            padding: 10px 20px;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin-top: 30px;
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+            padding-left: 40px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 30px;
+            bottom: -10px;
+            width: 2px;
+            background: #e5e7eb;
+        }
+        .timeline-item:last-child::before {
+            display: none;
+        }
+        .timeline-marker {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 1;
+        }
+        .timeline-content {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="tracking-card text-center mb-4">
+                    <h1 class="mb-3"><i class="fas fa-truck"></i> Shipment Tracking</h1>
+                    <p class="text-muted mb-4">Enter your tracking ID to track your shipment</p>
+                    
+                    <div class="tracking-input">
+                        <div class="input-group input-group-lg mb-3" style="max-width: 600px; margin: 0 auto;">
+                            <input type="text" 
+                                   class="form-control form-control-lg" 
+                                   id="trackingIdInput" 
+                                   placeholder="Enter Tracking ID (e.g., DEMO-ABC12345)"
+                                   style="font-size: 1.1rem; padding: 15px;"
+                                   autofocus>
+                            <button class="btn btn-primary btn-lg" 
+                                    onclick="trackShipment()"
+                                    style="padding: 15px 30px; font-size: 1.1rem;">
+                                <i class="fas fa-search"></i> Track
+                            </button>
+                        </div>
+                        <p class="text-muted small mt-2">
+                            <i class="fas fa-info-circle"></i> Format: DEMO- followed by 8 characters (e.g., DEMO-ABC12345)
+                        </p>
+                    </div>
+                </div>
+                
+                <div id="trackingResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/shipment';
+        
+        // Status configuration
+        const statusConfig = {
+            'label_created': { label: 'Label Created', icon: 'fa-tag', color: 'info', progress: 20 },
+            'picked_up': { label: 'Picked Up', icon: 'fa-box', color: 'primary', progress: 40 },
+            'in_transit': { label: 'In Transit', icon: 'fa-truck', color: 'warning', progress: 60 },
+            'out_for_delivery': { label: 'Out for Delivery', icon: 'fa-shipping-fast', color: 'warning', progress: 80 },
+            'delivered': { label: 'Delivered', icon: 'fa-check-circle', color: 'success', progress: 100 },
+            'cancelled': { label: 'Cancelled', icon: 'fa-times-circle', color: 'danger', progress: 0 },
+            'exception': { label: 'Exception', icon: 'fa-exclamation-triangle', color: 'danger', progress: 0 }
+        };
+        
+        async function trackShipment() {
+            const trackingId = document.getElementById('trackingIdInput').value.trim();
+            
+            if (!trackingId) {
+                showError('Please enter a tracking ID');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('trackingResult');
+            resultDiv.innerHTML = '<div class="text-center"><div class="spinner-border text-primary"></div></div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/shipment/tracking/${trackingId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    renderTrackingInfo(data);
+                } else {
+                    showError(data.error || 'Tracking ID not found');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Network error. Please try again.');
+            }
+        }
+        
+        function renderTrackingInfo(data) {
+            const shipment = data.shipment;
+            const events = data.events || [];
+            const statusInfo = statusConfig[shipment.current_status] || statusConfig['label_created'];
+            
+            let html = `
+                <div class="tracking-card">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-info-circle"></i> Shipment Details</h5>
+                            <p><strong>Tracking ID:</strong> <code>${shipment.tracking_id}</code></p>
+                            <p><strong>Carrier:</strong> ${shipment.carrier}</p>
+                            <p><strong>Shipped Date:</strong> ${formatDate(shipment.shipped_at)}</p>
+                            <p><strong>Expected Delivery:</strong> ${formatDate(shipment.expected_at)}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-map-marker-alt"></i> Current Status</h5>
+                            <span class="badge bg-${statusInfo.color} status-badge">
+                                <i class="fas ${statusInfo.icon}"></i> ${statusInfo.label}
+                            </span>
+                            <div class="mt-3">
+                                <label class="form-label">Progress</label>
+                                <div class="progress" style="height: 30px;">
+                                    <div class="progress-bar bg-${statusInfo.color} progress-bar-striped progress-bar-animated" 
+                                         style="width: ${statusInfo.progress}%">
+                                        ${statusInfo.progress}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h5 class="mb-3"><i class="fas fa-history"></i> Tracking Timeline</h5>
+                    <div class="timeline">
+            `;
+            
+            const sortedEvents = [...events].reverse();
+            sortedEvents.forEach((event, index) => {
+                const eventStatusInfo = statusConfig[event.status] || { label: event.status, icon: 'fa-circle', color: 'secondary' };
+                const isLatest = index === 0;
+                
+                html += `
+                    <div class="timeline-item ${isLatest ? 'latest' : ''}">
+                        <div class="timeline-marker bg-${eventStatusInfo.color}">
+                            <i class="fas ${eventStatusInfo.icon}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h6 class="mb-1">${eventStatusInfo.label}</h6>
+                            <p class="text-muted mb-1">${event.message || 'Status update'}</p>
+                            ${event.location ? `<p class="text-muted mb-0"><i class="fas fa-map-marker-alt"></i> ${event.location}</p>` : ''}
+                            <small class="text-muted">${formatDateTime(event.created_at)}</small>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('trackingResult').innerHTML = html;
+        }
+        
+        function showError(message) {
+            document.getElementById('trackingResult').innerHTML = `
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-circle"></i> ${message}
+                </div>
+            `;
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        
+        function formatDateTime(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // Allow Enter key to trigger tracking
+        document.getElementById('trackingIdInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                trackShipment();
+            }
+        });
+    </script>
+</body>
+</html>
+

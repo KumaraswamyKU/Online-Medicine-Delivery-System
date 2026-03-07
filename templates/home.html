@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}MediCare | Online Medicine Delivery{% endblock %}
+{% block content %}
+<section class="hero-minimal">
+    <div class="hero-pattern"></div>
+    <div class="hero-content">
+        <p class="hero-kicker">Trusted • Fast • Safe</p>
+        <h1>Online Medicine Delivery System</h1>
+        <p class="hero-subtitle">Order medicines safely and quickly.</p>
+        <div class="hero-buttons">
+            <a class="hero-btn user" href="{{ url_for('user.login') }}">User Login</a>
+            <a class="hero-btn admin" href="{{ url_for('admin.login') }}">Admin Login</a>
+        </div>
+    </div>
+</section>
+
+<section class="features-row">
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+        <h3>Fast delivery</h3>
+        <p>Get medicines at your door with live tracking.</p>
+    </div>
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-capsules"></i></div>
+        <h3>Verified medicines</h3>
+        <p>Only genuine, pharmacist-checked supplies.</p>
+    </div>
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+        <h3>Secure payments</h3>
+        <p>Protected checkout with your preferred method.</p>
+    </div>
+    <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-heartbeat"></i></div>
+        <h3>Care support</h3>
+        <p>Help from licensed experts when you need it.</p>
+    </div>
+</section>
+{% endblock %}
+

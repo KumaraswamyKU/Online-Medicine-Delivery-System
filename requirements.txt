@@ -1,0 +1,9 @@
+Flask==2.3.2
+Flask_SQLAlchemy==3.0.3
+Werkzeug==2.3.7
+Flask_WTF==1.1.1
+WTForms==3.0.1
+Pillow==10.4.0
+pytesseract==0.3.13
+PyPDF2==3.0.1
+qrcode[pil]==8.2

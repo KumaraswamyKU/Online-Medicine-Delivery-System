@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}User Details - Admin{% endblock %}
+{% block content %}
+<div class="dashboard-header fade-in">
+    <h1><i class="fas fa-user-circle"></i> User Details</h1>
+    <p>View detailed information about this user</p>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('admin.active_users') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Active Users
+    </a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-primary">
+        <i class="fas fa-home"></i> Dashboard
+    </a>
+</div>
+
+<div class="card fade-in mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-user"></i> {{ user.full_name or 'N/A' }}</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong><i class="fas fa-user"></i> First Name:</strong> {{ user.first_name or 'N/A' }}</p>
+                <p><strong><i class="fas fa-user"></i> Last Name:</strong> {{ user.last_name or 'N/A' }}</p>
+                <p><strong><i class="fas fa-envelope"></i> Email:</strong> {{ user.email }}</p>
+                <p><strong><i class="fas fa-phone"></i> Phone:</strong> {{ user.phone or 'N/A' }}</p>
+                <p><strong><i class="fas fa-map-marker-alt"></i> Address:</strong> {{ user.address or 'N/A' }}</p>
+                <p><strong><i class="fas fa-id-badge"></i> User ID:</strong> {{ user.id }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong><i class="fas fa-sign-in-alt"></i> Last Login:</strong> 
+                    {{ user.last_login.strftime('%Y-%m-%d %H:%M:%S') if user.last_login else 'Never' }}</p>
+                <p><strong><i class="fas fa-clock"></i> Last Seen:</strong> 
+                    {{ user.last_seen_at.strftime('%Y-%m-%d %H:%M:%S') if user.last_seen_at else 'Never' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card fade-in mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-shopping-bag"></i> Orders ({{ orders|length }})</h5>
+    </div>
+    <div class="card-body">
+        {% if orders %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Status</th>
+                        <th>Payment Status</th>
+                        <th>Total Amount</th>
+                        <th>Created At</th>
+                        <th>Update Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><strong>#{{ order.id }}</strong></td>
+                        <td>
+                            {% if order.status == 'Pending' %}
+                                <span class="badge bg-warning">{{ order.status }}</span>
+                            {% elif order.status == 'Verified' %}
+                                <span class="badge bg-info">{{ order.status }}</span>
+                            {% elif order.status == 'Dispatched' %}
+                                <span class="badge bg-primary">{{ order.status }}</span>
+                            {% elif order.status == 'Delivered' %}
+                                <span class="badge bg-success">{{ order.status }}</span>
+                            {% elif order.status == 'Cancelled' %}
+                                <span class="badge bg-danger">{{ order.status }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ order.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.payment_status == 'Successful' %}
+                                <span class="badge bg-success">{{ order.payment_status }}</span>
+                            {% elif order.payment_status == 'Pending' %}
+                                <span class="badge bg-warning">{{ order.payment_status }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ order.payment_status or 'N/A' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>₹{{ '%.2f'|format(order.total_amount) if order.total_amount else '0.00' }}</td>
+                        <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="align-middle">
+                            <form method="POST" action="{{ url_for('admin.update_order_status', order_id=order.id) }}" class="d-flex gap-2">
+                                <select name="status" class="form-select form-select-sm">
+                                    <option value="Pending" {{ 'selected' if order.status == 'Pending' else '' }}>Pending</option>
+                                    <option value="Verified" {{ 'selected' if order.status == 'Verified' else '' }}>Verified</option>
+                                    <option value="Dispatched" {{ 'selected' if order.status == 'Dispatched' else '' }}>Dispatched</option>
+                                    <option value="Delivered" {{ 'selected' if order.status == 'Delivered' else '' }}>Delivered</option>
+                                    <option value="Cancelled" {{ 'selected' if order.status == 'Cancelled' else '' }}>Cancelled</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-save"></i> Save
+                                </button>
+                            </form>
+                        </td>
+                        <td class="align-middle">
+                            <a href="{{ url_for('user.order_tracking', order_id=order.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">
+            <i class="fas fa-info-circle"></i> No orders yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> Cart Items ({{ cart_items|length }})</h5>
+    </div>
+    <div class="card-body">
+        {% if cart_items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Quantity</th>
+                        <th>Price per Unit</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cart_items %}
+                    <tr>
+                        <td>{{ item.medicine.name if item.medicine else 'N/A' }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ '%.2f'|format(item.medicine.price) if item.medicine and item.medicine.price else '0.00' }}</td>
+                        <td>₹{{ '%.2f'|format(item.medicine.price * item.quantity) if item.medicine and item.medicine.price else '0.00' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">
+            <i class="fas fa-info-circle"></i> Cart is empty.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

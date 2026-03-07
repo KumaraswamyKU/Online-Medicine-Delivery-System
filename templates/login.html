@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}User Login - MediCare{% endblock %}
+{% block content %}
+<style>
+/* FIX: Force login inputs to show */
+.login-form input {
+    min-height: 48px !important;
+    height: auto !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    padding: 0.75rem 1rem !important;
+    margin-bottom: 1rem !important;
+}
+</style>
+
+<div class="welcome-box">
+    <div class="welcome-title">
+        <i class="fas fa-pills"></i> Welcome to MediCare
+    </div>
+    <div class="welcome-desc">
+        Fast, safe and reliable medicine delivery at your doorstep!
+    </div>
+    <form class="login-form" method="POST" action="{{ url_for('user.login') }}">
+        <label class="login-label" for="email">
+            <i class="fas fa-envelope"></i> Email Address (Gmail)
+        </label>
+        <input type="email" id="email" name="email" required autocomplete="username" placeholder="Enter your email" class="form-control">
+        
+        <label class="login-label" for="password">
+            <i class="fas fa-lock"></i> Password
+        </label>
+        <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password" class="form-control">
+        
+        <button class="login-button btn btn-primary w-100 mt-3" type="submit">
+            <i class="fas fa-sign-in-alt"></i> Login
+        </button>
+    </form>
+    <div class="login-link">
+        New user? <a href="{{ url_for('user.register') }}">Register here</a>
+    </div>
+</div>
+{% endblock %}

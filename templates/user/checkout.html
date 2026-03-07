@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Checkout - MediCare{% endblock %}
+{% block content %}
+<div class="page-header fade-in">
+    <h2><i class="fas fa-credit-card"></i> Checkout</h2>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card fade-in mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> Order Items</h5>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                        <tr>
+                            <td><strong>{{ item.medicine.name }}</strong></td>
+                            <td>{{ item.quantity }}</td>
+                            <td>₹{{ '%.2f'|format(item.medicine.price) }}</td>
+                            <td><strong>₹{{ '%.2f'|format(item.medicine.price * item.quantity) }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-receipt"></i> Payment</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h4 class="text-primary">Total: ₹{{ '%.2f'|format(total) }}</h4>
+                </div>
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-select" name="payment_method" required>
+                            <option value="cash">Cash on Delivery</option>
+                            <option value="card">Credit/Debit Card</option>
+                            <option value="upi">UPI</option>
+                            <option value="netbanking">Net Banking</option>
+                        </select>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> This is a demo. Payment will be simulated as successful.
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-check"></i> Complete Payment
+                    </button>
+                    <a href="{{ url_for('user.cart') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="fas fa-arrow-left"></i> Back to Cart
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

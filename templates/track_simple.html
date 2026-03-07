@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Your Shipment - MediCare</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #trackingInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            outline: none;
+        }
+        #trackingInput:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+        #trackButton {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #trackButton:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        .help-text {
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        #result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            display: none;
+        }
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #c33;
+        }
+        .success {
+            background: #efe;
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚚 Track Your Shipment</h1>
+        <p class="subtitle">Enter your tracking ID below</p>
+        
+        <div class="search-box">
+            <input type="text" 
+                   id="trackingInput" 
+                   placeholder="Enter Tracking ID (e.g., DEMO-ABC12345)"
+                   autofocus>
+            <button id="trackButton" onclick="trackShipment()">Track</button>
+        </div>
+        
+        <p class="help-text">
+            Format: DEMO- followed by 8 characters<br>
+            Example: DEMO-ABC12345
+        </p>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = '/shipment';
+        
+        async function trackShipment() {
+            const trackingId = document.getElementById('trackingInput').value.trim();
+            const resultDiv = document.getElementById('result');
+            
+            if (!trackingId) {
+                resultDiv.innerHTML = '<div class="error">⚠️ Please enter a tracking ID</div>';
+                resultDiv.style.display = 'block';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div style="text-align:center;">Loading...</div>';
+            resultDiv.style.display = 'block';
+            
+            try {
+                const response = await fetch(`${API_BASE}/shipment/tracking/${trackingId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const shipment = data.shipment;
+                    const events = data.events || [];
+                    
+                    let html = '<div class="success">';
+                    html += `<h3>✅ Tracking ID: ${shipment.tracking_id}</h3>`;
+                    html += `<p><strong>Status:</strong> ${shipment.current_status}</p>`;
+                    html += `<p><strong>Carrier:</strong> ${shipment.carrier}</p>`;
+                    html += `<p><strong>Expected Delivery:</strong> ${new Date(shipment.expected_at).toLocaleDateString()}</p>`;
+                    
+                    if (events.length > 0) {
+                        html += '<h4 style="margin-top:20px;">Timeline:</h4><ul style="margin-left:20px;">';
+                        events.forEach(event => {
+                            html += `<li>${event.status} - ${event.message || ''} (${new Date(event.created_at).toLocaleString()})</li>`;
+                        });
+                        html += '</ul>';
+                    }
+                    
+                    html += '</div>';
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ ${data.error || 'Tracking ID not found'}</div>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = '<div class="error">❌ Network error. Please check if the server is running.</div>';
+            }
+        }
+        
+        // Allow Enter key
+        document.getElementById('trackingInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                trackShipment();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+

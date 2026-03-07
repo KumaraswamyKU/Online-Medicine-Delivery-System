@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}User Registration - MediCare{% endblock %}
+{% block content %}
+<div class="welcome-box">
+    <div class="welcome-title">
+        <i class="fas fa-user-plus"></i> Create Account
+    </div>
+    <div class="welcome-desc">
+        Join MediCare today and get medicines delivered to your doorstep
+    </div>
+    <form method="POST" class="login-form">
+        <label class="login-label" for="first_name">
+            <i class="fas fa-user"></i> First Name
+        </label>
+        <input type="text" class="form-control" id="first_name" name="first_name" required placeholder="Enter your first name">
+        
+        <label class="login-label" for="last_name">
+            <i class="fas fa-user"></i> Last Name
+        </label>
+        <input type="text" class="form-control" id="last_name" name="last_name" required placeholder="Enter your last name">
+        
+        <label class="login-label" for="phone">
+            <i class="fas fa-phone"></i> Phone Number
+        </label>
+        <input type="tel" class="form-control" id="phone" name="phone" required placeholder="Enter your phone number">
+        
+        <label class="login-label" for="address">
+            <i class="fas fa-map-marker-alt"></i> Address
+        </label>
+        <input type="text" class="form-control" id="address" name="address" required placeholder="Enter your address">
+        
+        <label class="login-label" for="email">
+            <i class="fas fa-envelope"></i> Email Address (Gmail)
+        </label>
+        <input type="email" class="form-control" id="email" name="email" required placeholder="Enter your email">
+        
+        <label class="login-label" for="password">
+            <i class="fas fa-lock"></i> Password
+        </label>
+        <input type="password" class="form-control" id="password" name="password" required placeholder="Create a password">
+        
+        <button type="submit" class="login-button">
+            <i class="fas fa-user-plus"></i> Create Account
+        </button>
+    </form>
+    <div class="login-link">
+        Already have an account? <a href="{{ url_for('user.login') }}">Login here</a>
+    </div>
+</div>
+{% endblock %}

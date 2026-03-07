@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Inventory Management - MediCare{% endblock %}
+
+{% block content %}
+<style>
+/* Container for the add-medicine form */
+.add-med-form .form-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end; /* vertical alignment baseline */
+  flex-wrap: wrap;       /* allow wrap on small screens */
+}
+
+/* Column defaults */
+.add-med-form .col {
+  flex: 1 1 0;
+  min-width: 130px;
+}
+
+/* Desktop (large) layout: prevent wrapping so Add button stays on same row */
+@media (min-width: 992px) {
+  .add-med-form .form-row {
+    flex-wrap: nowrap;  /* critical: keep everything on same line */
+  }
+
+  .col-name { flex: 0 1 28%; max-width: 28%; }
+  .col-desc { flex: 0 1 36%; max-width: 36%; }
+  .col-stock { flex: 0 1 10%; max-width: 10%; }
+  .col-price { flex: 0 1 10%; max-width: 10%; }
+  .col-presc { flex: 0 1 8%; max-width: 8%; display:flex; align-items:flex-end; }
+  .col-add { flex: 0 1 8%; max-width: 8%; display:flex; justify-content:flex-end; align-items:flex-end; }
+}
+
+/* Tablet & mobile: allow wrapping and full width columns */
+@media (max-width: 991.98px) {
+  .add-med-form .form-row { gap: .75rem; }
+  .add-med-form .col { min-width: 100%; }
+  .col-presc { display:flex; align-items:center; gap:.5rem; }
+  .col-add { justify-content:flex-start; }
+  .btn-add { width: 140px; }
+}
+
+/* Ensure Add button never overlaps and stays compact */
+.btn-add {
+  white-space: nowrap;
+  min-width: 110px;
+}
+
+/* Slight spacing for checkbox label */
+.form-check-label { font-size: .95rem; margin-left: .25rem; }
+
+/* Aesthetic */
+.card { border-radius: 10px; }
+.card-header h5 { margin-bottom: 0; }
+</style>
+
+<div class="page-header fade-in">
+    <h2><i class="fas fa-boxes"></i> Manage Inventory</h2>
+</div>
+
+<div class="card fade-in mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Add New Medicine</h5>
+    </div>
+    <div class="card-body">
+        <!-- Improved form layout -->
+        <form method="POST" action="{{ url_for('admin.add_medicine') }}" class="add-med-form">
+            <div class="form-row">
+                <div class="col col-name">
+                    <label class="form-label">Medicine Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="Enter medicine name" required>
+                </div>
+
+                <div class="col col-desc">
+                    <label class="form-label">Description</label>
+                    <input type="text" name="description" class="form-control" placeholder="Enter description">
+                </div>
+
+                <div class="col col-stock">
+                    <label class="form-label">Stock</label>
+                    <input type="number" name="stock" class="form-control" placeholder="Stock" min="0" required>
+                </div>
+
+                <div class="col col-price">
+                    <label class="form-label">Price (₹)</label>
+                    <input type="number" step="0.01" name="price" class="form-control" placeholder="Price" min="0" required>
+                </div>
+
+                <div class="col col-presc">
+                    <div class="form-check" style="margin-bottom:.1rem;">
+                        <input class="form-check-input" type="checkbox" name="prescription_required" id="prescription_required">
+                        <label class="form-check-label" for="prescription_required">
+                            Prescription Required
+                        </label>
+                    </div>
+                </div>
+
+                <div class="col col-add">
+                    <button type="submit" class="btn btn-primary btn-add">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Inventory table (unchanged) -->
+<div class="card fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Medicine Inventory</h5>
+    </div>
+    <div class="card-body">
+        {% if medicines %}
+        <div class="table-responsive">
+            <table class="table table-hover" style="width:100%;">
+                <colgroup>
+                    <col style="width:6%">
+                    <col style="width:22%">
+                    <col style="width:36%">
+                    <col style="width:8%">
+                    <col style="width:10%">
+                    <col style="width:18%">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Medicine Name</th>
+                        <th>Description</th>
+                        <th>Stock</th>
+                        <th>Price (₹)</th>
+                        <th>Prescription</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for med in medicines %}
+                    <tr>
+                        <td><strong>#{{ med.id }}</strong></td>
+                        <td><strong>{{ med.name }}</strong></td>
+                        <td>{{ med.description or '-' }}</td>
+                        <td>
+                            {% if med.stock > 10 %}
+                                <span class="badge bg-success">{{ med.stock }}</span>
+                            {% elif med.stock > 0 %}
+                                <span class="badge bg-warning">{{ med.stock }}</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ med.stock }}</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>₹{{ '%.2f'|format(med.price) }}</strong></td>
+                        <td>
+                            {% if med.prescription_required %}
+                                <span class="badge bg-warning"><i class="fas fa-prescription"></i> Prescription Required</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Not Required</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+            <h5>No medicines found</h5>
+            <p class="text-muted">Add medicines using the form above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
